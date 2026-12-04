@@ -97,3 +97,21 @@ def delete_counters(name):
     app.logger.info("Request to Delete counter: %s...", name)
     COUNTER.pop(name, None)
     return "", status.HTTP_204_NO_CONTENT
+
+
+######################################################################
+# Health check
+######################################################################
+@app.route("/health")
+def health():
+    """Health check endpoint"""
+    return jsonify(status="OK"), status.HTTP_200_OK
+
+
+######################################################################
+# Reset counters (used by tests)
+######################################################################
+def reset_counters():
+    """Removes all counters while testing"""
+    if app.testing:
+        COUNTER.clear()
