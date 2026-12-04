@@ -8,7 +8,7 @@ app = Flask(__name__)
 
 # This must be imported after the Flask app is created
 from service import routes  # pylint: disable=wrong-import-position
-from service.common import log_handlers  # pylint: disable=wrong-import-position
+from service.common import log_handlers  # pylint: disable=C0413
 
 # Set up logging for production
 log_handlers.init_logging(app, "gunicorn.error")
@@ -16,6 +16,7 @@ log_handlers.init_logging(app, "gunicorn.error")
 app.logger.info(70 * "*")
 app.logger.info("  S E R V I C E   R U N N I N G  ".center(70, "*"))
 app.logger.info(70 * "*")
+
 
 # If an unhandled exception occurs, log it
 @app.errorhandler(Exception)
