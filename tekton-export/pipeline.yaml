@@ -1,0 +1,99 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"tekton.dev/v1","kind":"Pipeline","metadata":{"annotations":{},"creationTimestamp":"2026-12-04T20:10:37Z","generation":1,"name":"cd-pipeline","namespace":"sn-labs-darakhshansy","resourceVersion":"3166242216","uid":"c06159a8-fdaf-49d9-bc9c-f17831bc6ad5"},"spec":{"params":[{"name":"git-url","type":"string"},{"default":"main","name":"git-revision","type":"string"},{"name":"app-name","type":"string"},{"name":"build-image","type":"string"}],"tasks":[{"name":"cleanup","taskRef":{"kind":"Task","name":"cleanup"},"workspaces":[{"name":"output","workspace":"output"}]},{"name":"git-clone","params":[{"name":"url","value":"$(params.git-url)"},{"name":"revision","value":"$(params.git-revision)"}],"runAfter":["cleanup"],"taskRef":{"kind":"ClusterTask","name":"git-clone"},"workspaces":[{"name":"output","workspace":"output"}]},{"name":"flake8","runAfter":["git-clone"],"taskSpec":{"metadata":{},"spec":null,"steps":[{"computeResources":{},"image":"python:3.9-slim","name":"run-flake8","script":"#!/bin/bash\nset -e\npip install --no-cache-dir flake8\nflake8\n","workingDir":"$(workspaces.output.path)"}],"workspaces":[{"name":"output"}]},"workspaces":[{"name":"output","workspace":"output"}]},{"name":"nose","runAfter":["flake8"],"taskRef":{"kind":"Task","name":"nose"},"workspaces":[{"name":"output","workspace":"output"}]},{"name":"buildah","params":[{"name":"IMAGE","value":"$(params.build-image)"}],"runAfter":["nose"],"taskRef":{"kind":"Task","name":"buildah"},"workspaces":[{"name":"source","workspace":"output"}]},{"name":"deploy","params":[{"name":"SCRIPT","value":"oc create deployment $(params.app-name) --image=$(params.build-image) --dry-run=client -o yaml | oc apply -f -\n"}],"runAfter":["buildah"],"taskRef":{"kind":"Task","name":"openshift-client"}}],"workspaces":[{"name":"output"}]}}
+  creationTimestamp: "2026-12-04T20:10:37Z"
+  generation: 2
+  name: cd-pipeline
+  namespace: sn-labs-darakhshansy
+  resourceVersion: "3166291170"
+  uid: c06159a8-fdaf-49d9-bc9c-f17831bc6ad5
+spec:
+  params:
+  - name: git-url
+    type: string
+  - default: main
+    name: git-revision
+    type: string
+  - name: app-name
+    type: string
+  - name: build-image
+    type: string
+  tasks:
+  - name: cleanup
+    taskRef:
+      kind: Task
+      name: cleanup
+    workspaces:
+    - name: output
+      workspace: output
+  - name: git-clone
+    params:
+    - name: url
+      value: $(params.git-url)
+    - name: revision
+      value: $(params.git-revision)
+    runAfter:
+    - cleanup
+    taskRef:
+      kind: ClusterTask
+      name: git-clone
+    workspaces:
+    - name: output
+      workspace: output
+  - name: flake8
+    runAfter:
+    - git-clone
+    taskSpec:
+      metadata: {}
+      spec: null
+      steps:
+      - computeResources: {}
+        image: python:3.9-slim
+        name: run-flake8
+        script: |
+          #!/bin/bash
+          set -e
+          pip install --no-cache-dir flake8
+          flake8
+        workingDir: $(workspaces.output.path)
+      workspaces:
+      - name: output
+    workspaces:
+    - name: output
+      workspace: output
+  - name: nose
+    runAfter:
+    - flake8
+    taskRef:
+      kind: Task
+      name: nose
+    workspaces:
+    - name: output
+      workspace: output
+  - name: buildah
+    params:
+    - name: IMAGE
+      value: $(params.build-image)
+    runAfter:
+    - nose
+    taskRef:
+      kind: Task
+      name: buildah
+    workspaces:
+    - name: source
+      workspace: output
+  - name: deploy
+    params:
+    - name: SCRIPT
+      value: |
+        oc create deployment $(params.app-name) --image=$(params.build-image) --dry-run=client -o yaml | oc apply -f -
+    runAfter:
+    - buildah
+    taskRef:
+      kind: Task
+      name: openshift-client
+  workspaces:
+  - name: output
