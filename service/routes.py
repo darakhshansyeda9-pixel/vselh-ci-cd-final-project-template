@@ -4,6 +4,7 @@ Service Routes
 Routes for the Counter Service
 """
 from flask import jsonify, abort
+from werkzeug.exceptions import HTTPException
 from service import app
 from service.common import status
 
@@ -115,3 +116,12 @@ def reset_counters():
     """Removes all counters while testing"""
     if app.testing:
         COUNTER.clear()
+
+
+######################################################################
+# Keep the real status code for HTTP errors
+######################################################################
+@app.errorhandler(HTTPException)
+def http_error(error):
+    """Returns HTTP errors such as 404 and 409 as JSON"""
+    return jsonify(error=error.name, message=error.description), error.code
