@@ -56,7 +56,11 @@ def not_found(error):
             message=message,
         ),
     return (
-        jsonify(status=status.HTTP_404_NOT_FOUND, error="Not Found", message=message),
+        jsonify(
+            status=status.HTTP_404_NOT_FOUND,
+            error="Not Found",
+            message=message,
+        ),
         status.HTTP_404_NOT_FOUND,
     )
 
