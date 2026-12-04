@@ -1,0 +1,34 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: cleanup
+spec:
+  workspaces:
+    - name: output
+  steps:
+    - name: clean-workspace
+      image: alpine:latest
+      script: |
+        #!/bin/sh
+        set -e
+        rm -rf $(workspaces.output.path)/*
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose
+spec:
+  workspaces:
+    - name: output
+  steps:
+    - name: run-nosetests
+      image: python:3.9-slim
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/bin/bash
+        set -e
+        if [ -f requirements.txt ]; then
+          pip install --no-cache-dir -r requirements.txt
+        fi
+        pip install --no-cache-dir nose
+        nosetests
